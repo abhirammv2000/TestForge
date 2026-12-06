@@ -11,6 +11,7 @@ Usage:
     python cli.py list                 # list Jira issues that are ready for test
     python cli.py run MXL-101          # full pipeline for one issue
     python cli.py run MXL-101 --no-llm-summary
+    python cli.py --backend atlassian run KAN-1   # against a real Atlassian site
 """
 
 from __future__ import annotations
@@ -64,8 +65,8 @@ def _run_with_repair(framework: str, path, issue: dict, source: str, run_dir) ->
     return result
 
 
-async def cmd_list() -> None:
-    async with atlassian_session() as tools:
+async def cmd_list(backend: str) -> None:
+    async with atlassian_session(backend) as tools:
         _hr("MCP tools available")
         print(", ".join(await tools.list_tools()))
         _hr("Jira issues: Ready for Test")
@@ -74,8 +75,8 @@ async def cmd_list() -> None:
             print(f"  {it['key']:<8} {it['summary']}  -> {it['target_function']}()")
 
 
-async def cmd_run(key: str, llm_summary: bool) -> None:
-    async with atlassian_session() as tools:
+async def cmd_run(key: str, llm_summary: bool, backend: str) -> None:
+    async with atlassian_session(backend) as tools:
         # 1. Fetch requirements from Jira (via MCP)
         _hr(f"[1/5] Fetch Jira issue {key} (MCP: get_jira_issue)")
         issue = json.loads(await tools.get_jira_issue(key))
@@ -117,6 +118,8 @@ async def cmd_run(key: str, llm_summary: bool) -> None:
         report_path = RESULTS_DIR / key / "report.md"
         report_path.write_text(body, encoding="utf-8")
         print(f"  Published page id: {record['id']}")
+        if record.get("url"):
+            print(f"  Page: {record['url']}")
         print(f"  Local copy: {report_path.relative_to(PROJECT_ROOT)}")
         print(f"\n  Done. Overall: "
               f"{'PASS' if all(r['failed'] == 0 for r in results) else 'FAIL'}")
@@ -124,6 +127,9 @@ async def cmd_run(key: str, llm_summary: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AI test-case generation workflow")
+    parser.add_argument("--backend", choices=("mock", "atlassian"),
+                        default=os.getenv("TESTFORGE_BACKEND", "mock"),
+                        help="where Jira, Bitbucket and Confluence live (default: mock)")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("list", help="list Jira issues ready for test")
     run_p = sub.add_parser("run", help="run the full pipeline for an issue")
@@ -133,9 +139,10 @@ def main() -> None:
 
     args = parser.parse_args()
     if args.command == "list":
-        asyncio.run(cmd_list())
+        asyncio.run(cmd_list(args.backend))
     elif args.command == "run":
-        asyncio.run(cmd_run(args.key, llm_summary=not args.no_llm_summary))
+        asyncio.run(cmd_run(args.key, llm_summary=not args.no_llm_summary,
+                            backend=args.backend))
 
 
 if __name__ == "__main__":

@@ -1,9 +1,10 @@
 """
 MCP client wrapper.
 
-Spawns the mock Atlassian MCP server over stdio and exposes its tools as plain
+Spawns the Atlassian MCP server over stdio and exposes its tools as plain
 async methods, so the workflow reaches Jira / Bitbucket / Confluence through MCP
-instead of importing the store directly.
+instead of importing the store directly. The backend ("mock" or "atlassian") is
+passed to the server process as TESTFORGE_BACKEND.
 """
 
 from __future__ import annotations
@@ -17,11 +18,13 @@ from mcp.client.stdio import stdio_client
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-SERVER_PARAMS = StdioServerParameters(
-    command=sys.executable,
-    args=["-m", "mcp_server.server"],
-    cwd=str(PROJECT_ROOT),
-)
+def server_params(backend: str = "mock") -> StdioServerParameters:
+    return StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "mcp_server.server"],
+        cwd=str(PROJECT_ROOT),
+        env={"TESTFORGE_BACKEND": backend},
+    )
 
 
 class AtlassianTools:
@@ -57,9 +60,9 @@ class AtlassianTools:
 
 
 @asynccontextmanager
-async def atlassian_session():
+async def atlassian_session(backend: str = "mock"):
     """Async context manager yielding a connected AtlassianTools facade."""
-    async with stdio_client(SERVER_PARAMS) as (read, write):
+    async with stdio_client(server_params(backend)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             yield AtlassianTools(session)

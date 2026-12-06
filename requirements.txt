@@ -2,7 +2,7 @@
 ollama>=0.3.0
 
 # MCP server + client
-mcp>=1.2.0
+mcp>=1.2.0,<2  # 2.x renamed FastMCP; the server uses the 1.x API
 
 # Test frameworks the workflow generates + runs
 robotframework>=7.0
