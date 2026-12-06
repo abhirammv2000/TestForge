@@ -6,8 +6,9 @@ needs to test, generates the tests, runs them for real, summarizes the logs, and
 writes a report back to Confluence. Jira, Bitbucket and Confluence are all reached
 through an MCP server.
 
-Everything runs offline against mock Atlassian data, so you can clone it and try
-it without any accounts.
+By default it runs offline against mock Atlassian data, so you can clone it and
+try it without any accounts. The same workflow also runs against a real Atlassian
+Cloud site; see [Running against real Atlassian](#running-against-real-atlassian).
 
 ```
 Jira (MCP) --> Bitbucket (MCP) --> local LLM --> pytest + robot files
@@ -105,9 +106,10 @@ stops the runaway repetition small models tend to fall into.
 
 ## Tests
 
-The workflow's own code (the quality gate, the pytest/Robot result parsers, the
-mock store, the report builder) has a plain pytest suite under `tests/`, no
-Ollama required:
+The workflow's own code (the quality gate, the pytest/Robot result parsers, both
+stores, the report builder) has a plain pytest suite under `tests/`, no Ollama
+and no Atlassian account required. The real Atlassian store is tested against a
+fake HTTP transport, and one test starts the actual MCP server over stdio:
 
 ```bash
 pytest
@@ -160,7 +162,10 @@ data/confluence/       mock Confluence store
 tests/                 unit tests for the workflow code, plus a hand-written reference suite
 mcp_server/
   server.py            MCP server exposing the Jira/Bitbucket/Confluence tools
-  mock_store.py        file-backed data behind those tools
+  mock_store.py        file-backed data behind those tools (default)
+  atlassian_store.py   the same functions over the Jira, Bitbucket and Confluence Cloud APIs
+scripts/
+  seed_atlassian.py    one-time setup of a real site: the module in Bitbucket, the tickets in Jira
 workflow/
   llm.py               Ollama wrapper and model selection
   prompts.py           the generation and repair prompts
@@ -170,11 +175,54 @@ workflow/
   mcp_client.py        client that talks to the MCP server
 ```
 
-## Pointing it at real Atlassian
+## Running against real Atlassian
 
-Every call goes through MCP, so only [mcp_server/mock_store.py](mcp_server/mock_store.py)
-would change: swap the file reads/writes for Atlassian REST calls. The tools and
-the rest of the workflow stay the same.
+The MCP server has a second backend, [mcp_server/atlassian_store.py](mcp_server/atlassian_store.py),
+that serves the same five tools from a real Atlassian Cloud site through the Jira,
+Bitbucket and Confluence REST APIs. The workflow does not change, only the server does.
+
+Setup, once:
+
+1. A free Atlassian Cloud site with Jira and Confluence, and a Bitbucket workspace with an empty repo.
+2. Fill in the Atlassian part of `.env` (see [.env.example](.env.example)). Jira and Confluence use a
+   regular API token. Bitbucket needs an API token with scopes (repository read and write). Both sign
+   in with your Atlassian login email.
+3. `python -m scripts.seed_atlassian` commits `sut/provisioning.py` to the Bitbucket repo and creates
+   one Jira story per ticket in `data/jira/`. Running it again skips what already exists.
+
+Then:
+
+```bash
+python cli.py --backend atlassian list
+python cli.py --backend atlassian run KAN-1
+```
+
+A ticket lives in Jira the way a person would write it. The description holds the ticket text, an
+"Acceptance criteria" list, the flowchart in a Mermaid code block, and a "TestForge spec" JSON code
+block with the function under test and the example inputs and outputs. `get_jira_issue` reads those
+back into the same shape as the mock tickets. Jira's default workflow has no "Ready for Test" status,
+so that is a `ready-for-test` label. Reports are published as Confluence pages under "Automated Test
+Reports", and running a ticket again adds a new version of its page instead of a second page.
+
+### First run on a real site (2026-12-05)
+
+The three seeded tickets came back from Jira identical to the files in `data/jira/`, field for field,
+and the file in Bitbucket matched the local one. Then each ticket ran end to end with
+`qwen2.5-coder:7b`, and each run published its report to Confluence:
+
+| Ticket | Function | pytest | Robot |
+| --- | --- | --- | --- |
+| KAN-1 | `validate_ipv4` | 8/8 | 7/7 |
+| KAN-2 | `parse_bandwidth` | 7/7 | 2/7 |
+| KAN-3 | `normalize_mac` | 6/6 | 6/6 |
+
+KAN-2's Robot file is the model's mistake, not the integration's. It wrapped every input in quotes
+(`Parse Bandwidth    '100Mbps'`). Robot passes quotes through, so the function received `'100Mbps'`
+with the quote marks and correctly rejected it. The two tests that passed expect an error, so they
+passed for the wrong reason. The same ticket on the mock backend, run straight after, scored 7/7 on
+both frameworks with unquoted inputs. The prompt is identical apart from the ticket key ("KAN-2"
+instead of "MXL-102"), so that one change was enough to flip the model's Robot output. TestForge
+reports the failure as it is instead of repairing the tests until they pass, which is the point.
 
 ## Troubleshooting
 
@@ -185,3 +233,4 @@ the rest of the workflow stay the same.
 | Tests fail more with the 3b model | It's less reliable at this; use the 7b model. |
 | Runs feel slow | It's local CPU inference; a GPU helps a lot. |
 | `INFO ... server.py` lines in output | MCP server logging on stderr; ignore or filter with `2>NUL`. |
+| Bitbucket returns 401 "must be used with an atlassian registered email" | Set `ATLASSIAN_EMAIL` to your Atlassian login email; the Bitbucket username does not work with API tokens. |
