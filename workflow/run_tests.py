@@ -80,7 +80,7 @@ def run_robot(test_file: Path, results_dir: Path) -> dict:
     return _parse_robot_output(output_xml, proc.returncode, log)
 
 
-# --------------------------------------------------------------------------- parsers
+# parsers
 def _parse_junit(junit: Path, framework: str, return_code: int, log: Path) -> dict:
     cases: list[dict] = []
     if junit.exists():

@@ -58,7 +58,7 @@ def _format_examples(issue: dict, framework: str = "pytest") -> str:
     return "\n".join(lines)
 
 
-# --------------------------------------------------------------------------- pytest
+# pytest
 PYTEST_EXAMPLE = '''\
 # Follow this structure EXACTLY - two parametrized tests, nothing else.
 # No fixtures, no loops, no module-level code, no xfail.
@@ -119,7 +119,7 @@ Rules:
 Return ONLY the Python file in one ```python code block."""
 
 
-# ------------------------------------------------------------------------ Robot
+# Robot
 ROBOT_EXAMPLE = '''\
 *** Settings ***
 Library    sut.example
@@ -183,7 +183,7 @@ Here is the exact structure to mirror:
 Return ONLY the .robot file in one ```robotframework code block."""
 
 
-# --------------------------------------------------------------------------- repair
+# repair
 def repair_prompt(framework: str, issue: dict, source_code: str,
                   broken_code: str, error_log: str) -> str:
     lang = "python" if framework == "pytest" else "robotframework"

@@ -20,7 +20,7 @@ JIRA_DIR = PROJECT_ROOT / "data" / "jira"
 CONFLUENCE_FILE = PROJECT_ROOT / "data" / "confluence" / "pages.json"
 
 
-# ----------------------------------------------------------------------------- Jira
+# Jira
 def get_jira_issue(key: str) -> dict:
     """Return the full Jira issue for ``key`` (e.g. 'MXL-101')."""
     path = JIRA_DIR / f"{key}.json"
@@ -47,7 +47,7 @@ def search_jira(status: str | None = None) -> list[dict]:
     return results
 
 
-# ------------------------------------------------------------------------ Bitbucket
+# Bitbucket
 def get_bitbucket_file(repo_path: str) -> str:
     """Return the text of a source file, addressed by its repo-relative path.
 
@@ -62,7 +62,7 @@ def get_bitbucket_file(repo_path: str) -> str:
     return target.read_text(encoding="utf-8")
 
 
-# ------------------------------------------------------------------------ Confluence
+# Confluence
 def _load_pages() -> dict:
     return json.loads(CONFLUENCE_FILE.read_text(encoding="utf-8"))
 
