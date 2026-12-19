@@ -81,7 +81,7 @@ def _check(resp: httpx.Response) -> httpx.Response:
     return resp
 
 
-# ------------------------------------------------------------- Jira descriptions
+# Jira descriptions
 def _text(text: str) -> dict:
     return {"type": "text", "text": text}
 
@@ -176,7 +176,7 @@ def _issue_to_ticket(issue: dict) -> dict:
     return ticket
 
 
-# -------------------------------------------------------------------------- Jira
+# Jira
 def get_jira_issue(key: str) -> dict:
     """Return the Jira issue for ``key`` (e.g. 'KAN-1') in the mock ticket shape."""
     with _jira() as client:
@@ -243,7 +243,7 @@ def create_jira_issue(ticket: dict, labels: list[str]) -> str:
         return _check(client.post("/rest/api/3/issue", json=payload)).json()["key"]
 
 
-# --------------------------------------------------------------------- Bitbucket
+# Bitbucket
 def _repo_path() -> str:
     return f"/2.0/repositories/{_env('BITBUCKET_WORKSPACE')}/{_env('BITBUCKET_REPO')}"
 
@@ -277,7 +277,7 @@ def put_bitbucket_file(repo_path: str, content: str, message: str) -> None:
         ))
 
 
-# -------------------------------------------------------------------- Confluence
+# Confluence
 _INLINE = [
     (re.compile(r"\*\*(.+?)\*\*"), r"<strong>\1</strong>"),
     (re.compile(r"`(.+?)`"), r"<code>\1</code>"),

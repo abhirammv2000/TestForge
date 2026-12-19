@@ -34,7 +34,7 @@ store = BACKENDS[BACKEND]
 mcp = FastMCP(f"atlassian-{BACKEND}")
 
 
-# --------------------------------------------------------------------------- Jira
+# Jira
 @mcp.tool()
 def get_jira_issue(key: str) -> str:
     """Fetch a full Jira issue (description, acceptance criteria, flowchart) by key.
@@ -53,7 +53,7 @@ def search_jira(status: str = "") -> str:
     return json.dumps(store.search_jira(status or None), indent=2)
 
 
-# ---------------------------------------------------------------------- Bitbucket
+# Bitbucket
 @mcp.tool()
 def get_bitbucket_file(repo_path: str) -> str:
     """Fetch the source of a file under test from Bitbucket by repo-relative path.
@@ -64,7 +64,7 @@ def get_bitbucket_file(repo_path: str) -> str:
     return store.get_bitbucket_file(repo_path)
 
 
-# --------------------------------------------------------------------- Confluence
+# Confluence
 @mcp.tool()
 def get_confluence_page(page_id: str) -> str:
     """Read a Confluence page by id."""

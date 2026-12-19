@@ -55,7 +55,7 @@ def _jira_issue(ticket, key="KAN-1", labels=("ready-for-test",)):
     }}
 
 
-# ------------------------------------------------------------------ descriptions
+# descriptions
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda p: p.stem)
 def test_ticket_survives_the_round_trip_through_a_jira_description(path):
     ticket = json.loads(path.read_text(encoding="utf-8"))
@@ -88,7 +88,7 @@ def test_parser_ignores_extra_attributes_jira_adds():
     assert store.adf_to_ticket_fields(doc)["examples"] == ticket["examples"]
 
 
-# -------------------------------------------------------------------------- Jira
+# Jira
 def test_get_jira_issue_returns_the_mock_ticket_shape(monkeypatch):
     ticket = json.loads(FIXTURES[0].read_text(encoding="utf-8"))
     seen = _serve(monkeypatch, lambda r: httpx.Response(200, json=_jira_issue(ticket)))
@@ -144,7 +144,7 @@ def test_jira_error_is_raised_with_the_status_code(monkeypatch):
         store.search_jira()
 
 
-# --------------------------------------------------------------------- Bitbucket
+# Bitbucket
 def test_get_bitbucket_file_reads_the_branch(monkeypatch):
     seen = _serve(monkeypatch, lambda r: httpx.Response(200, text="def f():\n    pass\n"))
     assert store.get_bitbucket_file("sut/provisioning.py").startswith("def f")
@@ -175,7 +175,7 @@ def test_put_bitbucket_file_commits_to_the_branch(monkeypatch):
     assert 'name="branch"' in body and "main" in body
 
 
-# -------------------------------------------------------------------- Confluence
+# Confluence
 def _report_markdown(monkeypatch, narrative):
     monkeypatch.setattr(llm, "pick_model", lambda: "qwen2.5-coder:7b")
     issue = {"key": "KAN-1", "summary": "IPv4 <validation> & more",
